@@ -60,7 +60,7 @@ function openScreen(screen, overlayId) {
 function refreshMenuStats() {
   const totalStars = Object.values(Game.save.stars).reduce((sum, n) => sum + n, 0);
   document.getElementById("menuStats").innerHTML =
-    "Campaign stars <b>" + totalStars + " / 54</b> · scenes cleared <b>" +
+    "Campaign stars <b>" + totalStars + " / 72</b> · scenes cleared <b>" +
     Game.save.scenesCleared + "</b> · best score <b>" +
     Game.save.bestScore.toLocaleString() + "</b> · blitz best <b>" +
     Game.save.blitzBest + " scenes</b>";
@@ -73,10 +73,11 @@ function buildLevelGrid() {
     const unlocked = index < Game.save.unlocked;
     const stars = Game.save.stars[scene.id] || 0;
     const cell = document.createElement("button");
-    cell.className = "levelCell" + (unlocked ? "" : " locked");
+    cell.className = "levelCell" + (unlocked ? "" : " locked") + (scene.finale ? " finale" : "");
     cell.innerHTML =
       "<b>" + (unlocked ? scene.icon + " " + (index + 1) : "🔒 " + (index + 1)) + "</b>" +
-      "<small>" + scene.name + "<br>" + scene.diffs + " differences</small>" +
+      "<small>" + scene.name + "<br>" + scene.diffs + " differences" +
+      (scene.finale ? " · ★ finale" : "") + "</small>" +
       "<span class='stars'>" + "★".repeat(stars) +
       "<span class='off'>" + "★".repeat(3 - stars) + "</span></span>";
     cell.disabled = !unlocked;
@@ -85,14 +86,14 @@ function buildLevelGrid() {
   });
   const totalStars = Object.values(Game.save.stars).reduce((sum, n) => sum + n, 0);
   document.getElementById("levelsSub").textContent =
-    "18 scenes · differences grow from 5 to 12 · " + totalStars + " / 54 stars earned";
+    "24 scenes · differences grow from 5 to 15 · ★ Grand Finale arc 19–24 · " + totalStars + " / 72 stars earned";
 }
 
 function fillVictoryCard(stars) {
   const total = Game.pair.differences.length;
   document.getElementById("victoryTitle").innerHTML =
     Game.mode === "daily" ? "Daily Twin <span class='glow'>Solved!</span>"
-    : Game.levelIndex === 17 && Game.mode === "campaign"
+    : Game.levelIndex === 23 && Game.mode === "campaign"
       ? "🏮 Campaign <span class='glow'>Complete!</span>"
       : "Scene <span class='glow'>Complete!</span>";
   document.getElementById("victoryStars").innerHTML =
@@ -104,23 +105,30 @@ function fillVictoryCard(stars) {
   document.getElementById("vScore").textContent = Game.score.toLocaleString();
   document.getElementById("vFound").textContent = Game.hits + "/" + total;
   document.getElementById("victoryNext").textContent =
-    Game.mode === "campaign" && Game.levelIndex < 17 ? "Next Scene →" : "Play Again →";
+    Game.mode === "campaign" && Game.levelIndex < 23 ? "Next Scene →" : "Play Again →";
 }
 
 // --- Panel painting -------------------------------------------------------
 
-function drawFoundRing(ctx, difference, width, height, timeNow) {
-  const cx = difference.x * width;
-  const cy = difference.y * height;
+function drawFoundRing(ctx, difference, width, height, timeNow, panel) {
+  // Ring the object where it sits on THIS panel: origin on the left,
+  // destination on the right for a move; dashed where it is absent.
+  const spotX = panel === "right" ? difference.rightX : difference.leftX;
+  const spotY = panel === "right" ? difference.rightY : difference.leftY;
+  const present = panel === "right" ? difference.rightPresent : difference.leftPresent;
+  const cx = (spotX !== undefined ? spotX : difference.x) * width;
+  const cy = (spotY !== undefined ? spotY : difference.y) * height;
   const age = timeNow - (Game.foundAt[difference.id] || 0);
   const pop = age < 350 ? 1 + 0.45 * (1 - age / 350) : 1;
   const radius = Math.min(40, Math.max(25, difference.radius * width * 0.92)) * pop;
   ctx.save();
+  if (present === false) ctx.setLineDash([9, 7]);
   ctx.strokeStyle = "#5fe3a1";
   ctx.lineWidth = 4.5;
   ctx.shadowColor = "rgba(95,227,161,0.9)";
   ctx.shadowBlur = 10;
   ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
   ctx.strokeStyle = "rgba(255,255,255,0.9)";
   ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2); ctx.stroke();
@@ -136,11 +144,19 @@ function drawFoundRing(ctx, difference, width, height, timeNow) {
   ctx.restore();
 }
 
-function drawHintPulse(ctx, width, height, timeNow) {
+function drawHintPulse(ctx, width, height, timeNow, panel) {
   if (!Game.hintPulse) return;
   const pulse = Game.hintPulse;
-  const cx = pulse.x * width;
-  const cy = pulse.y * height;
+  // Centre the pulse on the difference's spot on this panel, so a moved
+  // object is hinted where it actually is in the twin.
+  const target = Game.pair.differences.find((d) => d.id === pulse.differenceId);
+  let spotX = pulse.x, spotY = pulse.y;
+  if (target && pulse.radius <= 0.11) {
+    spotX = panel === "right" ? target.rightX : target.leftX;
+    spotY = panel === "right" ? target.rightY : target.leftY;
+  }
+  const cx = spotX * width;
+  const cy = spotY * height;
   const baseRadius = pulse.radius * width;
   for (let ring = 0; ring < 3; ring++) {
     const phase = ((timeNow - pulse.startedAt) / 1100 + ring / 3) % 1;
@@ -244,9 +260,9 @@ function paintPanel(canvas, objects, panel, timeNow) {
   for (const object of objects) {
     if (!object.hidden) paintSceneObject(ctx, object, width, height);
   }
-  drawHintPulse(ctx, width, height, timeNow);
+  drawHintPulse(ctx, width, height, timeNow, panel);
   for (const difference of Game.pair.differences) {
-    if (difference.found) drawFoundRing(ctx, difference, width, height, timeNow);
+    if (difference.found) drawFoundRing(ctx, difference, width, height, timeNow, panel);
   }
   drawWrongMarks(ctx, panel, width, height, timeNow);
   drawCrosshair(ctx, width, height);

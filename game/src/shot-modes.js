@@ -25,36 +25,41 @@ function poseFoundDifferences(count, comboStreak, score) {
 function applyShotMode(shotName) {
   Game.frozenTime = 60000;
   if (shotName === "hero") {
-    // Rich late-campaign scene, 3 rings on both panels, "7 left" counter.
+    // The Grand Finale scene itself: 15 differences, 3 rings posed
+    // (colour, move, resize) so the move ring visibly hugs its object
+    // on both panels, "12 left" counter.
     Game.mode = "campaign";
-    Game.levelIndex = 10;
-    startScene(SCENE_CATALOG[10], "shot-hero-lantern-festival", 10, 220,
-      "Level 11 of 18 · Campaign");
-    Game.timeLeft = 164;
+    Game.levelIndex = 23;
+    startScene(SCENE_CATALOG[23], "shot-hero-grand-finale", 15, 300,
+      "Level 24 of 24 · Campaign · ★ Grand Finale");
+    Game.timeLeft = 224;
     poseFoundDifferences(3, 3, 450);
-    setMessage("Found it! <b>+200</b> · combo ×2 · 7 to go.");
+    setMessage("Found it! <b>+200</b> · combo ×2 · 12 to go.");
   } else if (shotName === "levels") {
     Game.mode = "campaign";
-    Game.levelIndex = 10;
-    startScene(SCENE_CATALOG[10], "shot-hero-lantern-festival", 10, 220,
-      "Level 11 of 18 · Campaign");
+    Game.levelIndex = 23;
+    startScene(SCENE_CATALOG[23], "shot-hero-grand-finale", 15, 300,
+      "Level 24 of 24 · Campaign · ★ Grand Finale");
     poseFoundDifferences(3, 3, 450);
     Game.save.stars = {
       "harbor-dawn": 3, "night-market": 3, "mountain-village": 2,
       "coral-reef": 3, "desert-caravan": 2, "snowy-cabin": 3,
       "tea-garden": 2, "rainy-city": 3, "farm-harvest": 2,
-      "old-library": 1, "lantern-festival": 2,
+      "old-library": 2, "lantern-festival": 3, "space-station": 2,
+      "jungle-ruins": 3, "bakery-street": 2, "lighthouse-cove": 3,
+      "autumn-park": 2, "toy-workshop": 3, "moonlit-pagoda": 2,
+      "sakura-river": 3, "aurora-fjord": 2,
     };
-    Game.save.unlocked = 12;
+    Game.save.unlocked = 21;
     buildLevelGrid();
     openScreen("levels", "levelsOverlay");
   } else if (shotName === "night") {
-    // Hardest scene with a hint pulse mid-ring and the magnifier open.
+    // Aurora Fjord finale scene, hint pulse mid-ring, magnifier open.
     Game.mode = "campaign";
-    Game.levelIndex = 17;
-    startScene(SCENE_CATALOG[17], "shot-night-pagoda", 12, 260,
-      "Level 18 of 18 · Campaign");
-    Game.timeLeft = 118;
+    Game.levelIndex = 19;
+    startScene(SCENE_CATALOG[19], "shot-night-aurora-fjord", 13, 280,
+      "Level 20 of 24 · Campaign · ★ Grand Finale");
+    Game.timeLeft = 158;
     poseFoundDifferences(4, 4, 900);
     Game.hintsLeft = 2;
     // Hint the unfound difference nearest the panel centre so the pulse
@@ -77,12 +82,12 @@ function applyShotMode(shotName) {
     refreshHud();
   } else if (shotName === "victory") {
     Game.mode = "campaign";
-    Game.levelIndex = 10;
-    startScene(SCENE_CATALOG[10], "shot-hero-lantern-festival", 10, 220,
-      "Level 11 of 18 · Campaign");
+    Game.levelIndex = 23;
+    startScene(SCENE_CATALOG[23], "shot-hero-grand-finale", 15, 300,
+      "Level 24 of 24 · Campaign · ★ Grand Finale");
     Game.timeLeft = 96;
-    poseFoundDifferences(10, 6, 1850);
-    Game.clicks = 11;
+    poseFoundDifferences(15, 6, 2850);
+    Game.clicks = 16;
     Game.screen = "victory";
     fillVictoryCard(3);
     showOverlay("victoryOverlay");

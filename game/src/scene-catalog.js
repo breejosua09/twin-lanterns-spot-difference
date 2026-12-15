@@ -1,7 +1,8 @@
 "use strict";
-/* The 18 campaign scenes. Each entry is a data-driven recipe: palette,
+/* The 24 campaign scenes. Each entry is a data-driven recipe: palette,
    backdrop layers, the object types that populate it, how many hidden
-   differences it carries (5 growing to 12) and its time budget.
+   differences it carries (5 growing to 15) and its time budget.
+   Scenes 19-24 are the Grand Finale arc: denser rosters, 12-15 finds.
    The difference engine turns a recipe + seed into a pair of panels. */
 
 const SCENE_CATALOG = [
@@ -77,6 +78,30 @@ const SCENE_CATALOG = [
     sky: ["#1c2450", "#3d3a72"], far: "#2c3263", mid: "#232a54", ground: "#2e3a5e", groundTop: "#42538a",
     backdrop: "mountains", celestial: "moon", sign: "PAGODA",
     objects: ["pagoda", "pine", "lantern", "lantern", "bridge", "cat", "star", "star", "boat", "flower", "bird", "stone"] },
+  { id: "sakura-river", name: "Sakura River", icon: "🌸", diffs: 12, time: 270, finale: true,
+    sky: ["#ffd7e8", "#fff3e0"], far: "#e8a8c8", mid: "#c97ba8", ground: "#7fb8c9", groundTop: "#a8d4de",
+    backdrop: "sea", celestial: "sun", sign: "SAKURA",
+    objects: ["tree", "bridge", "boat", "lantern", "flower", "butterfly", "cat", "stone", "kite", "bird", "pagoda", "umbrella", "teapot", "bench"] },
+  { id: "aurora-fjord", name: "Aurora Fjord", icon: "🌌", diffs: 13, time: 280, finale: true,
+    sky: ["#101c3f", "#1d3a5e"], far: "#274a6e", mid: "#1b3554", ground: "#dfeaf5", groundTop: "#ffffff",
+    backdrop: "mountains", celestial: "moon", sign: "FJORD",
+    objects: ["pine", "cabin", "deer", "lantern", "star", "sled", "boat", "bridge", "snowman", "bird", "mushroom", "fence", "cat", "comet"] },
+  { id: "circus-parade", name: "Circus Parade", icon: "🎪", diffs: 13, time: 280, finale: true,
+    sky: ["#3a2a6e", "#7a3a72"], far: "#4c3670", mid: "#3a2a5e", ground: "#4a3260", groundTop: "#65467e",
+    backdrop: "city", celestial: "moon", sign: "CIRCUS",
+    objects: ["tent", "balloon", "drum", "kite", "cat", "stall", "flag", "star", "lantern", "train", "bicycle", "umbrella", "teddy", "firework"] },
+  { id: "coral-palace", name: "Coral Palace", icon: "🪸", diffs: 14, time: 290, finale: true,
+    sky: ["#5fc8e8", "#1d6a9e"], far: "#2a7fa8", mid: "#1d6488", ground: "#ecd9a0", groundTop: "#f7eac0",
+    backdrop: "underwater", celestial: "none", sign: "PALACE",
+    objects: ["turtle", "treasure", "jellyfish", "crab", "shell", "starfish", "coral", "seaweed", "fish", "bubble", "ruin", "stone", "plant", "lantern"] },
+  { id: "volcano-island", name: "Volcano Island", icon: "🌋", diffs: 14, time: 290, finale: true,
+    sky: ["#ffb37d", "#ffe3ae"], far: "#c97b5a", mid: "#9e5a4a", ground: "#2e7a8e", groundTop: "#45a0b5",
+    backdrop: "sea", celestial: "sun", sign: "ISLE 9",
+    objects: ["palm", "rock", "boat", "crab", "shell", "flag", "lantern", "seagull", "buoy", "house", "turtle", "torch", "barrel", "starfish"] },
+  { id: "grand-lantern-finale", name: "Grand Lantern Finale", icon: "🎇", diffs: 15, time: 300, finale: true,
+    sky: ["#1e1445", "#4a2a72"], far: "#38255e", mid: "#2a1c4e", ground: "#33255c", groundTop: "#4c3878",
+    backdrop: "city", celestial: "moon", sign: "FINALE",
+    objects: ["pagoda", "lantern", "firework", "star", "bridge", "boat", "stall", "drum", "kite", "cat", "moon", "tree", "umbrella", "flag"] },
 ];
 
 // Shared colour ramps: every object gets a body colour + accent from these,

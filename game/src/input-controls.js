@@ -129,7 +129,7 @@ function bindAllControls() {
   bindButton("victoryReplay", restartCurrentScene);
   bindButton("victoryMap", () => { buildLevelGrid(); openScreen("levels", "levelsOverlay"); });
   bindButton("victoryNext", () => {
-    if (Game.mode === "campaign" && Game.levelIndex < 17) startCampaignLevel(Game.levelIndex + 1);
+    if (Game.mode === "campaign" && Game.levelIndex < SCENE_CATALOG.length - 1) startCampaignLevel(Game.levelIndex + 1);
     else if (Game.mode === "zen") {
       Game.levelIndex = (Game.levelIndex + 1) % SCENE_CATALOG.length;
       startZen();

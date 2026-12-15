@@ -15,10 +15,10 @@ function bootTwinLanterns() {
   } else {
     // A living scene behind the menu shows the game off immediately.
     Game.mode = "campaign";
-    Game.levelIndex = Math.min(Game.save.unlocked - 1, 17);
+    Game.levelIndex = Math.min(Game.save.unlocked - 1, SCENE_CATALOG.length - 1);
     const scene = SCENE_CATALOG[Game.levelIndex];
     startScene(scene, "campaign-" + scene.id, scene.diffs, scene.time,
-      "Level " + (Game.levelIndex + 1) + " of 18 · Campaign");
+      "Level " + (Game.levelIndex + 1) + " of " + SCENE_CATALOG.length + " · Campaign");
     goToMenu();
   }
 

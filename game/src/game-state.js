@@ -88,7 +88,8 @@ function startCampaignLevel(index) {
   Game.score = 0;
   const scene = SCENE_CATALOG[index];
   startScene(scene, "campaign-" + scene.id, scene.diffs, scene.time,
-    "Level " + (index + 1) + " of 18 · Campaign");
+    "Level " + (index + 1) + " of " + SCENE_CATALOG.length + " · Campaign" +
+    (scene.finale ? " · ★ Grand Finale" : ""));
 }
 
 function startDailyTwin() {
@@ -215,7 +216,7 @@ function completeScene() {
   if (Game.mode === "campaign") {
     const scene = SCENE_CATALOG[Game.levelIndex];
     Game.save.stars[scene.id] = Math.max(Game.save.stars[scene.id] || 0, stars);
-    Game.save.unlocked = Math.max(Game.save.unlocked, Math.min(18, Game.levelIndex + 2));
+    Game.save.unlocked = Math.max(Game.save.unlocked, Math.min(SCENE_CATALOG.length, Game.levelIndex + 2));
   }
   if (Game.mode === "daily") {
     const key = dailySeedForDate();

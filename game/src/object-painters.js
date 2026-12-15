@@ -5,8 +5,12 @@
    No image assets anywhere: the whole game is drawn with canvas paths. */
 
 function paintShadow(ctx, cx, cy, u) {
-  ctx.fillStyle = "rgba(0,0,0,0.18)";
-  ctx.beginPath(); ctx.ellipse(cx, cy + u * 0.52, u * 0.55, u * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  // Two-layer contact shadow: a wide soft pool plus a darker core right
+  // under the object, so things sit ON the ground instead of floating.
+  ctx.fillStyle = "rgba(0,0,0,0.16)";
+  ctx.beginPath(); ctx.ellipse(cx, cy + u * 0.54, u * 0.72, u * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,0.24)";
+  ctx.beginPath(); ctx.ellipse(cx, cy + u * 0.52, u * 0.46, u * 0.11, 0, 0, Math.PI * 2); ctx.fill();
 }
 function fillCircle(ctx, x, y, r, colour) {
   ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
@@ -979,6 +983,255 @@ function preferredBandForType(type) {
   return 2;
 }
 
+// --- Cohesive ground surfaces -------------------------------------------
+// Each backdrop family gets a real surface the objects stand on: water
+// with a light-reflection column, a cobbled plaza, plank flooring with
+// a rug, dune shading, a winding meadow path, or a riveted deck. All of
+// it is seeded, so both twins share the identical ground.
+
+function paintWaterSurface(ctx, scene, width, height, horizon, rng) {
+  // Shimmering reflection column under the sun/moon side of the panel.
+  const columnX = width * 0.82;
+  for (let i = 0; i < 42; i++) {
+    const t = rng.float();
+    const y = horizon + 8 + t * (height - horizon - 18);
+    const spread = 14 + t * 66;
+    const x = columnX + rng.range(-spread, spread);
+    const len = 10 + rng.float() * (16 + t * 30);
+    ctx.strokeStyle = "rgba(255,240,200," + (0.34 - t * 0.16).toFixed(3) + ")";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x - len / 2, y); ctx.lineTo(x + len / 2, y); ctx.stroke();
+  }
+  // Ripple arcs everywhere else, wider toward the viewer.
+  for (let i = 0; i < 54; i++) {
+    const t = rng.float();
+    const x = rng.float() * width;
+    const y = horizon + 6 + t * (height - horizon - 14);
+    ctx.strokeStyle = "rgba(255,255,255," + (0.16 + t * 0.2).toFixed(3) + ")";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(x, y, 6 + t * 15 + rng.float() * 6, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+  }
+  // Foam lip where water meets the horizon.
+  ctx.strokeStyle = "rgba(255,255,255,0.5)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let x = 0; x <= width; x += 24) {
+    const y = horizon + 5 + Math.sin(x * 0.05) * 2.4;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function paintPlazaSurface(ctx, scene, width, height, horizon, rng) {
+  // Cobble rows that grow toward the viewer (simple perspective), plus a
+  // lighter central plaza ellipse the stalls and lanterns gather around.
+  ctx.fillStyle = "rgba(255,255,255,0.07)";
+  ctx.beginPath();
+  ctx.ellipse(width / 2, horizon + (height - horizon) * 0.55, width * 0.36, (height - horizon) * 0.34, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (let row = 0; row < 7; row++) {
+    const t = row / 6;
+    const y = horizon + 10 + t * t * (height - horizon - 16);
+    const step = 34 + t * 44;
+    ctx.strokeStyle = "rgba(0,0,0," + (0.13 + t * 0.1).toFixed(3) + ")";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    for (let x = (row % 2) * step * 0.5; x < width; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4 - t * 7, y + 9 + t * 13); ctx.stroke();
+    }
+  }
+  // Warm pools of lamplight on the stones.
+  for (let i = 0; i < 7; i++) {
+    const x = (0.1 + i * 0.135) * width + rng.range(-14, 14);
+    const y = horizon + (height - horizon) * rng.range(0.3, 0.85);
+    const glow = ctx.createRadialGradient(x, y, 2, x, y, 52);
+    glow.addColorStop(0, "rgba(255,190,90,0.20)");
+    glow.addColorStop(1, "rgba(255,190,90,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.ellipse(x, y, 52, 20, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function paintFloorSurface(ctx, scene, width, height, horizon, rng) {
+  // Wooden planks converging to the back wall, a woven rug in the middle.
+  ctx.strokeStyle = "rgba(0,0,0,0.28)";
+  ctx.lineWidth = 2;
+  for (let i = -6; i <= 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(width / 2 + i * width * 0.045, horizon + 4);
+    ctx.lineTo(width / 2 + i * width * 0.13, height);
+    ctx.stroke();
+  }
+  for (let row = 0; row < 5; row++) {
+    const t = row / 4;
+    const y = horizon + 8 + t * t * (height - horizon - 12);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
+  const rugY = horizon + (height - horizon) * 0.58;
+  ctx.fillStyle = "rgba(160,60,70,0.5)";
+  ctx.beginPath(); ctx.ellipse(width / 2, rugY, width * 0.3, (height - horizon) * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(255,209,102,0.55)";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(width / 2, rugY, width * 0.26, (height - horizon) * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(width / 2, rugY, width * 0.17, (height - horizon) * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
+}
+
+function paintMeadowSurface(ctx, scene, width, height, horizon, rng) {
+  // Rolling light bands, then a winding path from the horizon to the
+  // viewer's feet: the single strongest "this is one place" cue.
+  for (let band = 0; band < 4; band++) {
+    const t = band / 3;
+    const y = horizon + 6 + t * (height - horizon);
+    ctx.fillStyle = band % 2 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.07)";
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= width; x += 30) ctx.lineTo(x, y + Math.sin(x * 0.014 + band * 2.1) * 7);
+    ctx.lineTo(width, height); ctx.lineTo(0, height);
+    ctx.closePath(); ctx.fill();
+  }
+  const pathTopX = width * rng.range(0.4, 0.6);
+  ctx.fillStyle = "rgba(240,220,180,0.34)";
+  ctx.beginPath();
+  ctx.moveTo(pathTopX - 13, horizon + 4);
+  ctx.bezierCurveTo(width * 0.34, horizon + (height - horizon) * 0.4,
+    width * 0.62, horizon + (height - horizon) * 0.66, width * 0.44, height);
+  ctx.lineTo(width * 0.66, height);
+  ctx.bezierCurveTo(width * 0.74, horizon + (height - horizon) * 0.62,
+    width * 0.52, horizon + (height - horizon) * 0.38, pathTopX + 13, horizon + 4);
+  ctx.closePath(); ctx.fill();
+  // Grass tufts and tiny flowers, denser near the bottom edge.
+  for (let i = 0; i < 90; i++) {
+    const t = rng.float();
+    const x = rng.float() * width;
+    const y = horizon + 8 + t * (height - horizon - 12);
+    const h = 4 + t * 9;
+    ctx.strokeStyle = "rgba(0,0,0,0.18)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x - 3, y - h);
+    ctx.moveTo(x, y); ctx.lineTo(x + 3, y - h * 0.85);
+    ctx.stroke();
+    if (rng.chance(0.3)) fillCircle(ctx, x + 6, y - h, 2.1, "rgba(255,240,200,0.75)");
+  }
+}
+
+function paintDuneSurface(ctx, scene, width, height, horizon, rng) {
+  for (let band = 0; band < 4; band++) {
+    const t = band / 3;
+    const y = horizon + 4 + t * (height - horizon) * 0.92;
+    ctx.fillStyle = band % 2 ? "rgba(255,255,255,0.13)" : "rgba(160,90,40,0.13)";
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= width; x += 26) {
+      ctx.lineTo(x, y + Math.sin(x * 0.011 + band * 1.7) * (6 + t * 10));
+    }
+    ctx.lineTo(width, height); ctx.lineTo(0, height);
+    ctx.closePath(); ctx.fill();
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = rng.float() * width;
+    const y = horizon + 10 + rng.float() * (height - horizon - 18);
+    ctx.strokeStyle = "rgba(150,90,45,0.3)";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.arc(x, y, 8 + rng.float() * 12, Math.PI * 1.12, Math.PI * 1.75); ctx.stroke();
+  }
+}
+
+function paintDeckSurface(ctx, scene, width, height, horizon, rng) {
+  ctx.strokeStyle = "rgba(140,170,255,0.22)";
+  ctx.lineWidth = 2;
+  for (let i = -5; i <= 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(width / 2 + i * width * 0.05, horizon + 4);
+    ctx.lineTo(width / 2 + i * width * 0.14, height);
+    ctx.stroke();
+  }
+  for (let row = 0; row < 5; row++) {
+    const t = row / 4;
+    const y = horizon + 8 + t * t * (height - horizon - 12);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
+  // Glowing guide strip down the middle of the deck.
+  ctx.fillStyle = "rgba(95,227,161,0.28)";
+  ctx.beginPath();
+  ctx.moveTo(width * 0.485, horizon + 4); ctx.lineTo(width * 0.515, horizon + 4);
+  ctx.lineTo(width * 0.56, height); ctx.lineTo(width * 0.44, height);
+  ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 40; i++) {
+    fillCircle(ctx, rng.float() * width, horizon + rng.float() * (height - horizon), 1.8, "rgba(180,205,255,0.5)");
+  }
+}
+
+// Dark foreground fringe along the bottom edge (grass, rocks, waves):
+// a near layer in front of the action sells the depth instantly.
+function paintForegroundFringe(ctx, scene, width, height, rng) {
+  ctx.fillStyle = "rgba(10,8,24,0.34)";
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  let x = 0;
+  while (x < width) {
+    const w = 26 + rng.float() * 44;
+    const peak = 10 + rng.float() * 22;
+    if (scene.backdrop === "sea" || scene.backdrop === "underwater") {
+      ctx.quadraticCurveTo(x + w / 2, height - peak - 8, x + w, height - 4);
+    } else {
+      ctx.lineTo(x + w / 2, height - peak);
+      ctx.lineTo(x + w, height - 3);
+    }
+    x += w;
+  }
+  ctx.lineTo(width, height);
+  ctx.closePath(); ctx.fill();
+}
+
+// A row of small props along the horizon line — street lamps in town,
+// dock posts on water, fence posts in a meadow, shelf uprights indoors.
+// They stitch the silhouette layer to the ground the objects stand on.
+function paintHorizonProps(ctx, scene, width, horizonY, rng) {
+  const count = 9;
+  for (let i = 0; i < count; i++) {
+    const x = ((i + 0.5) / count) * width + rng.range(-9, 9);
+    if (scene.backdrop === "city" || scene.backdrop === "space") {
+      strokeLine(ctx, x, horizonY + 16, x, horizonY - 26, "rgba(16,12,34,0.85)", 3.4);
+      const glow = ctx.createRadialGradient(x, horizonY - 30, 1, x, horizonY - 30, 21);
+      glow.addColorStop(0, "rgba(255,205,110,0.85)");
+      glow.addColorStop(1, "rgba(255,205,110,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(x, horizonY - 30, 21, 0, Math.PI * 2); ctx.fill();
+      fillCircle(ctx, x, horizonY - 30, 4.2, "#ffe3a8");
+    } else if (scene.backdrop === "sea" || scene.backdrop === "underwater") {
+      fillRect(ctx, x - 3, horizonY - 12, 6, 30, "rgba(70,45,30,0.8)");
+      fillRect(ctx, x - 5, horizonY - 15, 10, 5, "rgba(90,60,40,0.85)");
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, horizonY + 19, 11, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    } else if (scene.backdrop === "shelves") {
+      fillRect(ctx, x - 4, horizonY - 44, 8, 60, "rgba(0,0,0,0.3)");
+    } else if (scene.backdrop === "dunes") {
+      ctx.strokeStyle = "rgba(120,70,35,0.55)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x, horizonY + 14); ctx.lineTo(x - 5, horizonY - 6);
+      ctx.moveTo(x, horizonY + 14); ctx.lineTo(x + 5, horizonY - 9);
+      ctx.stroke();
+    } else {
+      // Meadow / mountain / jungle fence line with a sagging rail.
+      fillRect(ctx, x - 2.6, horizonY - 15, 5.2, 31, "rgba(74,50,32,0.82)");
+      if (i < count - 1) {
+        const nextX = ((i + 1.5) / count) * width;
+        ctx.strokeStyle = "rgba(74,50,32,0.6)";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x, horizonY - 9);
+        ctx.quadraticCurveTo((x + nextX) / 2, horizonY - 2, nextX, horizonY - 9);
+        ctx.stroke();
+      }
+    }
+  }
+}
+
 // Layered backdrop: gradient sky, celestial body, two silhouette bands
 // whose shape depends on the scene, then the ground strip with texture.
 function paintSceneBackdrop(ctx, scene, panelWidth, panelHeight, seedText) {
@@ -1011,8 +1264,55 @@ function paintSceneBackdrop(ctx, scene, panelWidth, panelHeight, seedText) {
     }
   }
 
+  // Signature sky dressing for two finale scenes: aurora ribbons over
+  // the fjord, drifting petals over the sakura river. Backdrop only,
+  // identical on both panels, never a difference target.
+  if (scene.id === "aurora-fjord") {
+    for (let ribbon = 0; ribbon < 3; ribbon++) {
+      ctx.fillStyle = ["rgba(80,255,190,0.16)", "rgba(90,200,255,0.13)", "rgba(190,120,255,0.11)"][ribbon];
+      ctx.beginPath();
+      const baseY = panelHeight * (0.06 + ribbon * 0.07);
+      ctx.moveTo(0, baseY);
+      for (let x = 0; x <= panelWidth; x += 30) {
+        ctx.lineTo(x, baseY + Math.sin(x * 0.012 + ribbon * 1.9) * 26);
+      }
+      for (let x = panelWidth; x >= 0; x -= 30) {
+        ctx.lineTo(x, baseY + 44 + Math.sin(x * 0.012 + ribbon * 1.9) * 26);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (scene.id === "sakura-river") {
+    for (let i = 0; i < 52; i++) {
+      const x = rng.float() * panelWidth;
+      const y = rng.float() * panelHeight * 0.8;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rng.float() * Math.PI);
+      ctx.fillStyle = "rgba(255,170,200,0.75)";
+      ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Soft light wash from the sun/moon corner, tying sky to ground.
+  if (scene.celestial !== "none") {
+    const wash = ctx.createRadialGradient(
+      panelWidth * 0.85, panelHeight * 0.15, 10,
+      panelWidth * 0.85, panelHeight * 0.15, panelWidth * 0.85);
+    wash.addColorStop(0, "rgba(255,225,170,0.30)");
+    wash.addColorStop(1, "rgba(255,225,170,0)");
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, panelWidth, panelHeight);
+  }
+
   const horizon = panelHeight * 0.66;
   paintSilhouetteBand(ctx, scene, panelWidth, horizon, scene.far, rng, 0.16);
+  // Atmospheric haze between the far and mid layers: distance cue.
+  const haze = ctx.createLinearGradient(0, horizon - panelHeight * 0.2, 0, horizon + panelHeight * 0.08);
+  haze.addColorStop(0, "rgba(255,255,255,0)");
+  haze.addColorStop(1, "rgba(255,255,255,0.14)");
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, horizon - panelHeight * 0.2, panelWidth, panelHeight * 0.28);
   paintSilhouetteBand(ctx, scene, panelWidth, horizon + panelHeight * 0.07, scene.mid, rng, 0.1);
 
   // Hanging garland of tiny lanterns across the top of every scene: it
@@ -1038,25 +1338,38 @@ function paintSceneBackdrop(ctx, scene, panelWidth, panelHeight, seedText) {
     }
   }
 
-  const ground = ctx.createLinearGradient(0, horizon, 0, panelHeight);
+  const groundTopY = horizon + panelHeight * 0.045;
+  const ground = ctx.createLinearGradient(0, groundTopY, 0, panelHeight);
   ground.addColorStop(0, scene.groundTop);
   ground.addColorStop(1, scene.ground);
   ctx.fillStyle = ground;
-  ctx.fillRect(0, horizon + panelHeight * 0.045, panelWidth, panelHeight - horizon);
-  // Ground texture: tufts, ripples, planks or snow sparkle.
-  for (let i = 0; i < 60; i++) {
-    const x = rng.float() * panelWidth;
-    const y = horizon + panelHeight * 0.06 + rng.float() * panelHeight * 0.3;
-    if (scene.backdrop === "sea" || scene.backdrop === "underwater") {
-      ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 7 + rng.float() * 9, Math.PI * 1.08, Math.PI * 1.72); ctx.stroke();
-    } else if (scene.backdrop === "shelves") {
-      strokeLine(ctx, x, y, x + 26, y, "rgba(0,0,0,0.22)", 2);
-    } else {
-      fillCircle(ctx, x, y, 2.2, "rgba(255,255,255,0.2)");
-      fillCircle(ctx, x + 9, y + 3, 1.6, "rgba(0,0,0,0.16)");
-    }
+  ctx.fillRect(0, groundTopY, panelWidth, panelHeight - groundTopY);
+  // The themed surface the objects actually stand on.
+  if (scene.backdrop === "sea" || scene.backdrop === "underwater") {
+    paintWaterSurface(ctx, scene, panelWidth, panelHeight, groundTopY, rng);
+  } else if (scene.backdrop === "city") {
+    paintPlazaSurface(ctx, scene, panelWidth, panelHeight, groundTopY, rng);
+  } else if (scene.backdrop === "shelves") {
+    paintFloorSurface(ctx, scene, panelWidth, panelHeight, groundTopY, rng);
+  } else if (scene.backdrop === "dunes") {
+    paintDuneSurface(ctx, scene, panelWidth, panelHeight, groundTopY, rng);
+  } else if (scene.backdrop === "space") {
+    paintDeckSurface(ctx, scene, panelWidth, panelHeight, groundTopY, rng);
+  } else {
+    paintMeadowSurface(ctx, scene, panelWidth, panelHeight, groundTopY, rng);
   }
+  // Horizon props after the ground, so lamp posts and fence lines are
+  // not painted over by the surface they stand on.
+  paintHorizonProps(ctx, scene, panelWidth, horizon + panelHeight * 0.055, rng);
+  paintForegroundFringe(ctx, scene, panelWidth, panelHeight, rng);
+  // Gentle vignette pulls the eye to the middle of the scene.
+  const vignette = ctx.createRadialGradient(
+    panelWidth / 2, panelHeight / 2, panelWidth * 0.42,
+    panelWidth / 2, panelHeight / 2, panelWidth * 0.78);
+  vignette.addColorStop(0, "rgba(0,0,0,0)");
+  vignette.addColorStop(1, "rgba(8,6,20,0.20)");
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, panelWidth, panelHeight);
 }
 
 function paintSilhouetteBand(ctx, scene, width, baseY, colour, rng, heightRatio) {
