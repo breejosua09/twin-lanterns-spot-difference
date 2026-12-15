@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #fff7e8; --dim: #cdbfa5; --panel: #2a2140; --panel2: #372b55;
+    --accent: #ffb340; --accent2: #ff7a59; --good: #5fe3a1; --bad: #ff6b6b;
+    --line: rgba(255, 247, 232, .16);
+  }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1100px 620px at 50% -10%, #46336e 0%, #241a3e 55%, #171126 100%);
+    color: var(--ink); min-height: 100vh; overflow-x: hidden;
+  }
+  #app { max-width: 1260px; margin: 0 auto; padding: 14px 16px 18px; }
+  header#hud {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--line); border-radius: 16px; padding: 10px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+  .brand .lamp { font-size: 30px; filter: drop-shadow(0 0 10px rgba(255,179,64,.8)); }
+  .brand h1 { font-size: 21px; letter-spacing: .4px; line-height: 1.05; }
+  .brand small { color: var(--dim); font-size: 11.5px; letter-spacing: 1.6px; text-transform: uppercase; }
+  #levelTitle { min-width: 150px; }
+  #levelTitle b { font-size: 17px; display: block; }
+  #levelTitle span { color: var(--dim); font-size: 12.5px; }
+  #counter {
+    margin-left: auto; text-align: center; background: #1b1430;
+    border: 2px solid var(--accent); border-radius: 14px; padding: 4px 20px 6px;
+    box-shadow: 0 0 18px rgba(255,179,64,.35) inset;
+  }
+  #counter b { font-size: 34px; color: var(--accent); line-height: 1; }
+  #counter span { display: block; font-size: 11px; letter-spacing: 2.4px; color: var(--dim); text-transform: uppercase; }
+  .stat { text-align: center; min-width: 74px; }
+  .stat b { font-size: 20px; display: block; line-height: 1.1; }
+  .stat span { font-size: 10.5px; letter-spacing: 1.8px; color: var(--dim); text-transform: uppercase; }
+  #comboStat b { color: var(--good); }
+  #timerWrap { flex: 1 1 180px; min-width: 150px; }
+  #timerWrap .tlabel { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 1.6px; color: var(--dim); text-transform: uppercase; margin-bottom: 4px; }
+  #timerText { color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0; }
+  #timerBarOuter { height: 12px; background: #171126; border-radius: 7px; border: 1px solid var(--line); overflow: hidden; }
+  #timerBar { height: 100%; width: 100%; border-radius: 7px; background: linear-gradient(90deg, #5fe3a1, #b8e356); transition: width .2s linear; }
+  #timerBar.warn { background: linear-gradient(90deg, #ffb340, #ffcf6b); }
+  #timerBar.danger { background: linear-gradient(90deg, #ff6b6b, #ff9a5c); }
+  #stage { position: relative; margin-top: 14px; }
+  #panels { display: flex; gap: 14px; }
+  .panelBox { flex: 1; position: relative; }
+  .panelBox canvas {
+    width: 100%; display: block; border-radius: 14px; cursor: crosshair;
+    border: 2px solid rgba(255,247,232,.22); box-shadow: 0 14px 34px rgba(0,0,0,.45);
+    background: #222;
+  }
+  .panelTag {
+    position: absolute; top: 10px; left: 12px; z-index: 3; pointer-events: none;
+    background: rgba(20,14,38,.72); border: 1px solid var(--line); color: var(--ink);
+    font-size: 11px; letter-spacing: 2px; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+  }
+  #toolbar { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  button {
+    font: inherit; font-weight: 700; color: var(--ink); cursor: pointer;
+    background: linear-gradient(180deg, #4a3a75, #372b55); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 18px; font-size: 15px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.35); transition: transform .06s, filter .12s;
+  }
+  button:hover { filter: brightness(1.18); }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  button.primary { background: linear-gradient(180deg, #ffc65c, #ff9a3d); color: #3a2403; border-color: #ffd98a; }
+  button.on { outline: 2px solid var(--accent); color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  #message { margin-left: auto; color: var(--dim); font-size: 14px; min-height: 20px; }
+  #message b { color: var(--accent); }
+  .overlay {
+    position: absolute; inset: 0; z-index: 10; display: none;
+    align-items: center; justify-content: center; border-radius: 14px;
+    background: rgba(18, 12, 34, .78); backdrop-filter: blur(2px); padding: 18px;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: linear-gradient(180deg, #3d2f66, #2a2148); border: 1px solid rgba(255,247,232,.25);
+    border-radius: 20px; padding: 26px 34px; text-align: center; max-width: 860px; width: 100%;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55); max-height: 100%; overflow-y: auto;
+  }
+  .card h2 { font-size: 40px; letter-spacing: .5px; margin-bottom: 4px; }
+  .card h2 .glow { color: var(--accent); text-shadow: 0 0 22px rgba(255,179,64,.65); }
+  .card p.sub { color: var(--dim); font-size: 15.5px; margin-bottom: 18px; }
+  .modeGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 16px; }
+  .modeCard {
+    text-align: left; padding: 16px 16px 14px; border-radius: 16px; height: 100%;
+    background: rgba(23,17,38,.55); border: 1px solid var(--line);
+  }
+  .modeCard:hover { border-color: var(--accent); }
+  .modeCard .ico { font-size: 30px; display: block; margin-bottom: 6px; }
+  .modeCard b { font-size: 17px; display: block; margin-bottom: 4px; }
+  .modeCard span { color: var(--dim); font-size: 13px; font-weight: 400; line-height: 1.45; display: block; }
+  .rowBtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  #menuStats { color: var(--dim); font-size: 13.5px; margin-top: 14px; }
+  #menuStats b { color: var(--ink); }
+  .levelGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 8px 0 14px; }
+  .levelCell { padding: 10px 6px 8px; border-radius: 14px; position: relative; }
+  .levelCell b { font-size: 19px; display: block; }
+  .levelCell small { display: block; color: var(--dim); font-weight: 600; font-size: 11px; margin: 2px 0 3px; min-height: 26px; line-height: 1.25; }
+  .levelCell .stars { color: var(--accent); font-size: 14px; letter-spacing: 2px; }
+  .levelCell .stars .off { color: rgba(255,247,232,.25); }
+  .levelCell.locked { opacity: .45; }
+  .bigStars { font-size: 58px; letter-spacing: 10px; color: var(--accent); text-shadow: 0 0 26px rgba(255,179,64,.7); line-height: 1.15; }
+  .bigStars .off { color: rgba(255,247,232,.22); text-shadow: none; }
+  .victoryStats { display: flex; gap: 26px; justify-content: center; margin: 12px 0 18px; flex-wrap: wrap; }
+  .victoryStats .stat b { font-size: 26px; }
+  .helpText { text-align: left; color: var(--ink); font-size: 15px; line-height: 1.65; max-width: 620px; margin: 0 auto 16px; }
+  .helpText b { color: var(--accent); }
+  .helpText kbd {
+    background: #171126; border: 1px solid var(--line); border-bottom-width: 3px;
+    border-radius: 6px; padding: 0 7px; font-family: inherit; font-size: 13px;
+  }
+  .settingRow { display: flex; justify-content: space-between; align-items: center; gap: 20px; max-width: 480px; margin: 10px auto; font-size: 16px; text-align: left; }
+  #victoryOverlay { background: rgba(18, 12, 34, .52); }
+  #victoryOverlay .card { max-width: 640px; padding: 20px 30px; }
+  footer { color: rgba(205,191,165,.75); font-size: 12.5px; text-align: center; margin-top: 12px; }
+  @media (max-width: 860px) {
+    #panels { flex-direction: column; }
+    .modeGrid { grid-template-columns: repeat(2, 1fr); }
+    .levelGrid { grid-template-columns: repeat(3, 1fr); }
+    #counter b { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="brand"><span class="lamp">🏮</span>
+      <div><h1>Twin Lanterns</h1><small>Spot the difference</small></div>
+    </div>
+    <div id="levelTitle"><b id="levelName">Harbor Dawn</b><span id="levelMeta">Level 1 · Campaign</span></div>
+    <div id="timerWrap">
+      <div class="tlabel"><span>Time</span><span id="timerText">3:00</span></div>
+      <div id="timerBarOuter"><div id="timerBar"></div></div>
+    </div>
+    <div class="stat" id="scoreStat"><b id="scoreVal">0</b><span>Score</span></div>
+    <div class="stat" id="comboStat"><b id="comboVal">×1</b><span>Combo</span></div>
+    <div id="counter"><b id="leftVal">5</b><span id="leftWord">left</span></div>
+  </header>
+
+  <div id="stage">
+    <div id="panels">
+      <div class="panelBox"><span class="panelTag">Original</span><canvas id="panelLeft" width="600" height="450"></canvas></div>
+      <div class="panelBox"><span class="panelTag">Twin</span><canvas id="panelRight" width="600" height="450"></canvas></div>
+    </div>
+
+    <div class="overlay" id="menuOverlay">
+      <div class="card">
+        <h2>🏮 Twin <span class="glow">Lanterns</span> 🏮</h2>
+        <p class="sub">Two pictures that look identical — except for a handful of sneaky changes.<br>
+        18 hand-built scenes · 5 → 12 hidden differences · combo scoring · magnifier lens</p>
+        <div class="modeGrid">
+          <button class="modeCard" id="modeCampaign"><span class="ico">🗺️</span><b>Campaign</b><span>18 scenes from Harbor Dawn to the Moonlit Pagoda. Earn up to 3 stars each.</span></button>
+          <button class="modeCard" id="modeDaily"><span class="ico">📅</span><b>Daily Twin</b><span>One shared puzzle per day, seeded by the date. 10 differences.</span></button>
+          <button class="modeCard" id="modeBlitz"><span class="ico">⚡</span><b>Blitz 90s</b><span>Race the clock: finish a scene, the next appears. How many can you clear?</span></button>
+          <button class="modeCard" id="modeZen"><span class="ico">🍵</span><b>Zen</b><span>No timer, no penalties. Just you and the lanterns.</span></button>
+        </div>
+        <div class="rowBtns">
+          <button id="menuLevels">Level Map</button>
+          <button id="menuHelp">How to Play</button>
+          <button id="menuSettings">Settings</button>
+        </div>
+        <div id="menuStats"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="levelsOverlay">
+      <div class="card">
+        <h2>Campaign <span class="glow">Map</span></h2>
+        <p class="sub" id="levelsSub">18 scenes · differences grow from 5 to 12</p>
+        <div class="levelGrid" id="levelGrid"></div>
+        <div class="rowBtns"><button id="levelsBack">← Back</button></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="victoryOverlay">
+      <div class="card">
+        <h2 id="victoryTitle">Scene <span class="glow">Complete!</span></h2>
+        <div class="bigStars" id="victoryStars">★★★</div>
+        <div class="victoryStats">
+          <div class="stat"><b id="vTime">0:00</b><span>Time</span></div>
+          <div class="stat"><b id="vAccuracy">100%</b><span>Accuracy</span></div>
+          <div class="stat"><b id="vScore">0</b><span>Score</span></div>
+          <div class="stat"><b id="vFound">5/5</b><span>Found</span></div>
+        </div>
+        <div class="rowBtns">
+          <button id="victoryReplay">↻ Replay</button>
+          <button id="victoryMap">Level Map</button>
+          <button class="primary" id="victoryNext">Next Scene →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="gameoverOverlay">
+      <div class="card">
+        <h2>⏰ Time's <span class="glow">Up!</span></h2>
+        <p class="sub" id="gameoverText">The lanterns dimmed before you found them all.</p>
+        <div class="victoryStats">
+          <div class="stat"><b id="gFound">0/5</b><span>Found</span></div>
+          <div class="stat"><b id="gScore">0</b><span>Score</span></div>
+        </div>
+        <div class="rowBtns">
+          <button id="gameoverMap">Level Map</button>
+          <button class="primary" id="gameoverRetry">↻ Try Again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="helpOverlay">
+      <div class="card">
+        <h2>How to <span class="glow">Play</span></h2>
+        <div class="helpText">
+          <p>🔍 <b>Click either picture</b> where the twins differ — a colour changed, something vanished,
+          moved, flipped, grew, or a window lit up. Found differences get ringed on <b>both</b> panels.</p>
+          <p>🔥 <b>Combo:</b> finds in a row without a miss raise your multiplier up to ×5. A wrong click
+          costs 5 seconds and breaks the streak.</p>
+          <p>💡 <b>Hints:</b> 3 per scene. Each hint pulses a shrinking area around a difference — never the exact spot.</p>
+          <p>🔎 <b>Magnifier:</b> hold <kbd>Shift</kbd> or press <kbd>Z</kbd> for a 2× lens that follows your cursor.</p>
+          <p>⌨️ <b>Keyboard:</b> <kbd>←↑↓→</kbd>/<kbd>WASD</kbd> move the crosshair, <kbd>Enter</kbd> marks,
+          <kbd>H</kbd> hint, <kbd>R</kbd> restart, <kbd>P</kbd>/<kbd>Esc</kbd> pause.</p>
+        </div>
+        <div class="rowBtns"><button class="primary" id="helpBack">Got It</button></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="settingsOverlay">
+      <div class="card">
+        <h2>Settings</h2>
+        <p class="sub">Tune the lanterns to your liking.</p>
+        <div class="settingRow"><span>🔊 Sound effects</span><button id="setSound">On</button></div>
+        <div class="settingRow"><span>◆ Colour-blind friendly markers (diamond + ring)</span><button id="setMarkers">Off</button></div>
+        <div class="settingRow"><span>🗑️ Reset campaign progress</span><button id="setReset">Reset</button></div>
+        <div class="rowBtns"><button class="primary" id="settingsBack">Done</button></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="pauseOverlay">
+      <div class="card">
+        <h2>⏸️ Paused</h2>
+        <p class="sub">The lanterns wait for you.</p>
+        <div class="rowBtns">
+          <button id="pauseMenu">Main Menu</button>
+          <button id="pauseRestart">↻ Restart</button>
+          <button class="primary" id="pauseResume">▶ Resume</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toolbar">
+    <button id="btnMenu">☰ Menu</button>
+    <button id="btnHint">💡 Hint (<span id="hintCount">3</span>)</button>
+    <button id="btnZoom">🔎 Magnifier</button>
+    <button id="btnRestart">↻ Restart</button>
+    <button id="btnPause">⏸ Pause</button>
+    <div id="message">Find every difference between the twins.</div>
+  </div>
+  <footer>Twin Lanterns · 18 scenes · campaign / daily / blitz / zen · progress saved on this device · no downloads, works offline</footer>
+</div>
+<script src="src/rng-seed.js"></script>
+<script src="src/scene-catalog.js"></script>
+<script src="src/object-painters.js"></script>
+<script src="src/difference-engine.js"></script>
+<script src="src/audio-sfx.js"></script>
+<script src="src/game-state.js"></script>
+<script src="src/hud-render.js"></script>
+<script src="src/input-controls.js"></script>
+<script src="src/shot-modes.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
