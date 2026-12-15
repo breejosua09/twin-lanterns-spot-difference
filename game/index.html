@@ -101,13 +101,18 @@
   .rowBtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
   #menuStats { color: var(--dim); font-size: 13.5px; margin-top: 14px; }
   #menuStats b { color: var(--ink); }
-  .levelGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 8px 0 14px; }
-  .levelCell { padding: 10px 6px 8px; border-radius: 14px; position: relative; }
-  .levelCell b { font-size: 19px; display: block; }
-  .levelCell small { display: block; color: var(--dim); font-weight: 600; font-size: 11px; margin: 2px 0 3px; min-height: 26px; line-height: 1.25; }
-  .levelCell .stars { color: var(--accent); font-size: 14px; letter-spacing: 2px; }
+  .levelGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin: 4px 0 10px; }
+  .levelCell { padding: 6px 4px 5px; border-radius: 12px; position: relative; }
+  .levelCell b { font-size: 16px; display: block; line-height: 1.15; }
+  .levelCell small { display: block; color: var(--dim); font-weight: 600; font-size: 10px; margin: 1px 0 2px; min-height: 23px; line-height: 1.2; }
+  .levelCell .stars { color: var(--accent); font-size: 12px; letter-spacing: 2px; line-height: 1.1; }
+  #levelsOverlay .card { padding: 16px 26px 14px; }
+  #levelsOverlay .card h2 { font-size: 30px; }
+  #levelsOverlay .card p.sub { margin-bottom: 8px; font-size: 14px; }
   .levelCell .stars .off { color: rgba(255,247,232,.25); }
   .levelCell.locked { opacity: .45; }
+  .levelCell.finale { border-color: rgba(255,179,64,.65); background: linear-gradient(180deg, rgba(255,179,64,.16), rgba(23,17,38,.55)); }
+  .levelCell.finale small { color: var(--accent); }
   .bigStars { font-size: 58px; letter-spacing: 10px; color: var(--accent); text-shadow: 0 0 26px rgba(255,179,64,.7); line-height: 1.15; }
   .bigStars .off { color: rgba(255,247,232,.22); text-shadow: none; }
   .victoryStats { display: flex; gap: 26px; justify-content: center; margin: 12px 0 18px; flex-wrap: wrap; }
@@ -156,9 +161,9 @@
       <div class="card">
         <h2>🏮 Twin <span class="glow">Lanterns</span> 🏮</h2>
         <p class="sub">Two pictures that look identical — except for a handful of sneaky changes.<br>
-        18 hand-built scenes · 5 → 12 hidden differences · combo scoring · magnifier lens</p>
+        24 hand-built scenes · 5 → 15 hidden differences · ★ Grand Finale arc · combo scoring · magnifier lens</p>
         <div class="modeGrid">
-          <button class="modeCard" id="modeCampaign"><span class="ico">🗺️</span><b>Campaign</b><span>18 scenes from Harbor Dawn to the Moonlit Pagoda. Earn up to 3 stars each.</span></button>
+          <button class="modeCard" id="modeCampaign"><span class="ico">🗺️</span><b>Campaign</b><span>24 scenes from Harbor Dawn to the Grand Lantern Finale. Earn up to 3 stars each.</span></button>
           <button class="modeCard" id="modeDaily"><span class="ico">📅</span><b>Daily Twin</b><span>One shared puzzle per day, seeded by the date. 10 differences.</span></button>
           <button class="modeCard" id="modeBlitz"><span class="ico">⚡</span><b>Blitz 90s</b><span>Race the clock: finish a scene, the next appears. How many can you clear?</span></button>
           <button class="modeCard" id="modeZen"><span class="ico">🍵</span><b>Zen</b><span>No timer, no penalties. Just you and the lanterns.</span></button>
@@ -175,7 +180,7 @@
     <div class="overlay" id="levelsOverlay">
       <div class="card">
         <h2>Campaign <span class="glow">Map</span></h2>
-        <p class="sub" id="levelsSub">18 scenes · differences grow from 5 to 12</p>
+        <p class="sub" id="levelsSub">24 scenes · differences grow from 5 to 15 · ★ Grand Finale arc 19–24</p>
         <div class="levelGrid" id="levelGrid"></div>
         <div class="rowBtns"><button id="levelsBack">← Back</button></div>
       </div>
@@ -263,7 +268,7 @@
     <button id="btnPause">⏸ Pause</button>
     <div id="message">Find every difference between the twins.</div>
   </div>
-  <footer>Twin Lanterns · 18 scenes · campaign / daily / blitz / zen · progress saved on this device · no downloads, works offline</footer>
+  <footer>Twin Lanterns · 24 scenes · campaign / daily / blitz / zen · progress saved on this device · no downloads, works offline</footer>
 </div>
 <script src="src/rng-seed.js"></script>
 <script src="src/scene-catalog.js"></script>
