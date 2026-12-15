@@ -1,4 +1,4 @@
-# Twin Lanterns — 18 hand-built scenes, 5→12 hidden differences, combo scoring, magnifier + 3-step hints, campaign/daily/blitz/zen
+# Twin Lanterns v2 — 24 hand-built scenes with a Grand Finale arc, 5→15 hidden differences, cohesive themed grounds, combo scoring, magnifier + 3-step hints, campaign/daily/blitz/zen
 
 ![make.fun bounty](https://make.fun/badge/best-spot-the-difference-game-20261215-0400.svg)
 ![rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/breejosua09/twin-lanterns-spot-difference/rank.svg)
@@ -19,7 +19,7 @@ Two pictures that look identical — except for a handful of sneaky changes. A c
 
 ## Modes
 
-- **Campaign** — 18 themed scenes from Harbor Dawn to the Moonlit Pagoda (Night Market, Coral Reef, Desert Caravan, Snowy Cabin, Tea Garden, Rainy City, Farm Harvest, Old Library, Lantern Festival, Space Station, Jungle Ruins, Bakery Street, Lighthouse Cove, Autumn Park, Toy Workshop…), differences growing from 5 to 12, 1–3 stars per scene, level map with unlock progression.
+- **Campaign** — 24 themed scenes from Harbor Dawn through the Moonlit Pagoda into a six-scene ★ Grand Finale arc (Sakura River, Aurora Fjord, Circus Parade, Coral Palace, Volcano Island, Grand Lantern Finale), differences growing from 5 to 15, 1–3 stars per scene (72 total), level map with unlock progression.
 - **Daily Twin** — one shared 10-difference puzzle per day, seeded deterministically by the date, so every player gets the same twins.
 - **Blitz 90s** — race the clock: clear a scene and the next appears instantly; your best scene count is saved.
 - **Zen** — no timer, no penalties, just you and the lanterns.
@@ -28,7 +28,7 @@ Progress, stars and best scores persist in `localStorage`. No downloads, no netw
 
 ## How it works
 
-Scenes are data-driven recipes (palette, backdrop family, object roster, difference count, time budget). A seeded RNG lays out ~41 objects per panel on a jittered grid, then the difference engine applies a deterministic cycle of fair, clearly-sized mutations: colour change, vanish, appear, move, resize, flip, lamp on/off, stripes/pattern, and sign-label changes. 60+ procedural vector painters (houses, pagodas, lighthouses, boats, cats, camels, rockets, coral, snowmen, teapots…) render the object field over layered gradient backdrops with silhouette bands and ground texture.
+Scenes are data-driven recipes (palette, backdrop family, object roster, difference count, time budget). A seeded RNG deals ~41 objects per panel like cards — themed roster first, family accents for seasoning, never the same stamp six times — placed in sky/mid/ground bands with perspective sizing, then the difference engine applies a deterministic cycle of fair, clearly-sized mutations: colour change, vanish, appear, move, resize, flip, lamp on/off, stripes/pattern, and sign-label changes. Found rings sit on the object in each panel (origin and destination for a move; dashed where it vanished). 60+ procedural vector painters (houses, pagodas, lighthouses, boats, cats, camels, rockets, coral, snowmen, teapots…) render the object field over cohesive themed grounds: water with a light-reflection column, cobbled plazas with street lamps, plank floors with a rug, dune shading, winding meadow paths, and a riveted space deck.
 
 ## Project structure
 
@@ -36,7 +36,7 @@ Scenes are data-driven recipes (palette, backdrop family, object roster, differe
 main.ts                     Node entry: copies game/ + screenshots/ to the output dir, writes dossier.json
 game/index.html             Page shell, HUD, overlays (menu, level map, victory, help, settings)
 game/src/rng-seed.js        Seeded RNG (mulberry32) + daily seed
-game/src/scene-catalog.js   The 18 scene recipes and shared palettes
+game/src/scene-catalog.js   The 24 scene recipes and shared palettes
 game/src/object-painters.js 60+ procedural canvas painters + layered backdrops
 game/src/difference-engine.js Scene generation and the 9 mutation kinds
 game/src/audio-sfx.js       Procedural WebAudio effects (combo-pitched chimes)
